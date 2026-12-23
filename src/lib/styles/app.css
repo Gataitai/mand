@@ -1,0 +1,316 @@
+/*
+ * Alle maten en kleuren van de website staan hieronder. Pas ze hier aan,
+ * dan verandert de hele website mee.
+ */
+:root {
+	color-scheme: light;
+
+	/* Basiskleuren. */
+	--salie: #bfc9b0;
+	--beige: #ece3d4;
+	--terracotta: #deb7a6;
+	--wit: #fff;
+	--inkt: #2f3524;
+	--groen-diep: #4a5638;
+	--bruin: #5a3a22;
+	--klei: #8a4327;
+
+	/* Waar de kleuren voor gebruikt worden. */
+	--kleur-achtergrond: var(--wit);
+	--kleur-tekst: var(--inkt);
+	--kleur-kop: var(--inkt);
+	--kleur-link: var(--inkt);
+	--kleur-knop: var(--inkt);
+	--kleur-knop-hover: var(--groen-diep);
+	--kleur-knop-tekst: var(--wit);
+	--kleur-focus: var(--klei);
+	--kleur-accent: var(--klei);
+	--kleur-tijd: var(--bruin);
+	--kleur-lijn: var(--bruin);
+	--kleur-kader: var(--bruin);
+	--kleur-vlak: var(--salie);
+	--kleur-vlak-zacht: var(--beige);
+	--kleur-vlak-warm: var(--terracotta);
+	--kleur-ochtend: var(--beige);
+	--kleur-middag: var(--terracotta);
+	--kleur-band: color-mix(in srgb, var(--beige) 35%, var(--wit));
+	--kleur-vlak-donker: var(--inkt);
+	--kleur-uitklap: var(--groen-diep); /* uitklapmenu, los van de witte header */
+	--kleur-uitklap-hover: var(--inkt);
+	--kleur-uitklap-tekst: var(--wit);
+	--kleur-tekst-op-donker: var(--beige);
+	--kleur-kop-op-donker: var(--wit);
+	--kleur-focus-op-donker: var(--terracotta);
+	/* Tekst en iconen van de kernwaarden. */
+	--kleur-eigenaarschap: #3f4a2b;
+	--kleur-verbinding: #5a3a22;
+	--kleur-verwondering: #5a2a1c;
+
+	/* Ruimteschaal: alle tussenruimtes komen uit deze acht stappen. */
+	--ruimte-1: 0.5rem;
+	--ruimte-2: 0.75rem;
+	--ruimte-3: 1rem;
+	--ruimte-4: 1.5rem;
+	--ruimte-5: 2rem;
+	--ruimte-6: 3rem;
+	--ruimte-7: 4rem;
+	--ruimte-8: 6rem;
+
+	/* Waar de ruimtes voor gebruikt worden. */
+	--gat-knoppen: var(--ruimte-2); /* tussen knoppen en menu-items */
+	--gat-tekst: var(--ruimte-3); /* kop naar tekst en tussen alinea's */
+	--gat-kolommen: clamp(var(--ruimte-5), 5vw, var(--ruimte-7)); /* tussen kolommen */
+	--gat-items: var(--ruimte-4); /* tussen blokken die bij elkaar horen */
+	--gat-kop: var(--ruimte-5); /* sectiekop naar de inhoud */
+	--sectie: clamp(3.5rem, 8vw, 7rem); /* boven en onder elke sectie */
+	--vlak-binnen: clamp(var(--ruimte-4), 4vw, var(--ruimte-6)); /* binnenin een vlak */
+	--marge: clamp(1.25rem, 5vw, var(--ruimte-7)); /* zijkant van de pagina */
+
+	/* Breedtes. */
+	--breedte: 72rem; /* breedste inhoud, ook op heel brede schermen */
+	--breedte-tekst: 38rem;
+	--breedte-slot: 64rem; /* afsluitende zin van een pagina */
+
+	/* Vormen. */
+	--hoek: 1.75rem; /* alle vlakken en foto's */
+	--hoek-knop: 999px;
+	--vlek: 48% 52% 50% 50% / 50% 47% 53% 50%; /* de organische vorm van de badges */
+	--schaduw: 0 1.5rem 3rem rgb(47 53 36 / 18%);
+
+	/* Lettertypes en de zes lettergroottes. */
+	--kop-letter: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
+	--tekst-letter: 'Figtree Variable', system-ui, sans-serif;
+	--maat-h1: clamp(2.5rem, 5vw, 4rem);
+	--maat-h2: clamp(1.875rem, 3.2vw, 2.75rem);
+	--maat-h3: clamp(1.375rem, 2vw, 1.625rem);
+	--maat-lead: clamp(1.1875rem, 1.6vw, 1.375rem);
+	--maat-tekst: 1.125rem;
+	--maat-klein: 1rem;
+
+	/* Vaste onderdelen. */
+	--kop-hoogte: 4.5rem;
+	--logo-hoogte: 3.25rem;
+	--knop-hoogte: 3rem;
+	--rij-hoogte: 3.5rem; /* hoofditems in het telefoonmenu */
+}
+
+@media (min-width: 700px) {
+	:root {
+		--kop-hoogte: 5.25rem;
+		--logo-hoogte: 4rem;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	scroll-padding-top: calc(var(--kop-hoogte) + var(--ruimte-3));
+}
+
+body {
+	margin: 0;
+	background: var(--kleur-achtergrond);
+	color: var(--kleur-tekst);
+	font: 400 var(--maat-tekst) / 1.6 var(--tekst-letter);
+	overflow-wrap: break-word;
+}
+
+main {
+	display: block;
+}
+
+main:focus {
+	outline: none;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0 0 var(--gat-kop);
+	color: var(--kleur-kop);
+	font-family: var(--kop-letter);
+	font-weight: 540;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+h1 {
+	font-size: var(--maat-h1);
+	line-height: 1.1;
+}
+
+h2 {
+	font-size: var(--maat-h2);
+	line-height: 1.15;
+}
+
+h3 {
+	margin-bottom: var(--gat-tekst);
+	font-size: var(--maat-h3);
+	line-height: 1.25;
+}
+
+p {
+	max-width: var(--breedte-tekst);
+	margin: 0 0 var(--gat-tekst);
+	text-wrap: pretty;
+}
+
+ul,
+ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+:is(h1, h2, h3, p):last-child {
+	margin-bottom: 0;
+}
+
+img,
+svg {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+a {
+	color: var(--kleur-link);
+	text-underline-offset: 0.2em;
+	text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+	outline: 3px solid var(--kleur-focus);
+	outline-offset: 3px;
+}
+
+/* Elke sectie: dezelfde ruimte boven, onder en opzij. */
+.sectie {
+	padding: var(--sectie) var(--marge);
+}
+
+/* De inhoud binnen een sectie: overal dezelfde linker- en rechterrand. */
+.binnen {
+	max-width: var(--breedte);
+	margin-inline: auto;
+}
+
+/* Gekleurde banden. */
+.band-vlak {
+	background: var(--kleur-vlak);
+}
+
+.band-zacht {
+	background: var(--kleur-vlak-zacht);
+}
+
+.band-licht {
+	background: var(--kleur-band);
+}
+
+.band-warm {
+	background: var(--kleur-vlak-warm);
+}
+
+/* Donkere vlakken. */
+.donker {
+	background: var(--kleur-vlak-donker);
+	color: var(--kleur-tekst-op-donker);
+	--kleur-kop: var(--kleur-kop-op-donker);
+	--kleur-link: var(--kleur-tekst-op-donker);
+	--kleur-focus: var(--kleur-focus-op-donker);
+}
+
+.lead {
+	font-size: var(--maat-lead);
+}
+
+/* Afsluitende zin van een pagina. */
+.slotzin {
+	max-width: var(--breedte-slot);
+	color: var(--kleur-kop);
+	font: 540 var(--maat-h2) / 1.15 var(--kop-letter);
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+/* Rij met knoppen en links. */
+.knoppen {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--gat-knoppen) var(--gat-items);
+	max-width: none;
+	margin-top: var(--gat-kop);
+}
+
+/* Onderstreepte tekstlink met een ruim aanraakvlak. */
+.tekstlink {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--knop-hoogte);
+	font-weight: 600;
+}
+
+.tekstlink:hover {
+	text-decoration-thickness: 4px;
+}
+
+.knop {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--knop-hoogte);
+	padding: var(--ruimte-1) var(--ruimte-5);
+	border-radius: var(--hoek-knop);
+	background: var(--kleur-knop);
+	color: var(--kleur-knop-tekst);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.knop:hover {
+	background: var(--kleur-knop-hover);
+}
+
+.skiplink {
+	position: absolute;
+	left: var(--ruimte-3);
+	top: -10rem;
+	z-index: 100;
+	padding: var(--ruimte-2) var(--ruimte-4);
+	border-radius: var(--hoek-knop);
+	background: var(--kleur-knop);
+	color: var(--kleur-knop-tekst);
+}
+
+.skiplink:focus {
+	top: var(--ruimte-3);
+}
+
+/* Op de telefoon: knoppen over de volle breedte, tekstlinks gecentreerd eronder. */
+@media not all and (min-width: 700px) {
+	.knoppen {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.knop {
+		justify-content: center;
+		width: 100%;
+	}
+
+	.knoppen .tekstlink {
+		align-self: center;
+	}
+}
+
+/* Zachte overgang tussen pagina's. */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.28s;
+}

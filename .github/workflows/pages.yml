@@ -1,0 +1,48 @@
+# Zet de website op GitHub Pages bij elke push naar main.
+name: Website publiceren
+
+on:
+  push:
+    branches: [main]
+  # Ook met de hand te starten via het tabblad Actions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bouwen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm run build
+        env:
+          # '/mand' op github.io, leeg bij een eigen domeinnaam.
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build
+
+  publiceren:
+    needs: bouwen
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publiceren.outputs.page_url }}
+    steps:
+      - id: publiceren
+        uses: actions/deploy-pages@v5
