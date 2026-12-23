@@ -1,30 +1,13 @@
 <script lang="ts">
+	import { aandacht } from '#lib/aandacht.ts';
 	import { kernwaarden } from '#lib/inhoud/kernwaarden.ts';
 
 	/* Welke kaart leeft: onder de muis, of midden in beeld op een aanraakscherm. */
 	let actief = $state<string | null>(null);
 
-	function volg(naam: string) {
-		return (kaart: HTMLElement) => {
-			const aan = () => (actief = naam);
-			const uit = () => {
-				if (actief === naam) actief = null;
-			};
-			if (matchMedia('(hover: hover)').matches) {
-				kaart.addEventListener('pointerenter', aan);
-				kaart.addEventListener('pointerleave', uit);
-				return () => {
-					kaart.removeEventListener('pointerenter', aan);
-					kaart.removeEventListener('pointerleave', uit);
-				};
-			}
-			const kijker = new IntersectionObserver(
-				([kijk]) => (kijk.isIntersecting ? aan() : uit()),
-				{ rootMargin: '-45% 0px -45%' }
-			);
-			kijker.observe(kaart);
-			return () => kijker.disconnect();
-		};
+	function zet(naam: string, aan: boolean) {
+		if (aan) actief = naam;
+		else if (actief === naam) actief = null;
 	}
 </script>
 
@@ -52,7 +35,7 @@
 					class={{ actief: actief === waarde.naam }}
 					style:--kleur={waarde.kleur}
 					style:--inktkleur={waarde.inkt}
-					{@attach volg(waarde.naam)}
+					{@attach aandacht((aan) => zet(waarde.naam, aan))}
 				>
 					<!-- Eigen icoonbestand uit het project, geen invoer van bezoekers. -->
 					<div class="icoon" aria-hidden="true">{@html waarde.icoon}</div>
@@ -99,7 +82,7 @@
 		position: relative;
 		z-index: 1;
 		scale: 1.02;
-		box-shadow: var(--schaduw);
+		box-shadow: var(--schaduw-klein);
 	}
 
 	section > div:last-child {

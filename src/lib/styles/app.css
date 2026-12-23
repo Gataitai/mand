@@ -76,6 +76,7 @@
 	--hoek-knop: 999px;
 	--vlek: 48% 52% 50% 50% / 50% 47% 53% 50%; /* de organische vorm van de badges */
 	--schaduw: 0 1.5rem 3rem rgb(47 53 36 / 18%);
+	--schaduw-klein: 0 0.25rem 0.75rem rgb(47 53 36 / 14%); /* blijft binnen --gat-items */
 
 	/* Lettertypes en de zes lettergroottes. */
 	--kop-letter: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;

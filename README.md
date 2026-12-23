@@ -31,11 +31,12 @@ Elke push naar `main` zet de website automatisch op GitHub Pages (`.github/workf
 | `src/lib/inhoud/dagrooster.ts` | De tijden en onderdelen van de schooldag |
 | `src/lib/inhoud/kernwaarden.ts` | De kernwaarden |
 | `src/lib/inhoud/leerlingen.ts` | De blokken op Onze leerlingen |
-| `src/lib/dagslinger-lijn.ts` | De vorm van de dagslinger (lijn en sprong) |
+| `src/lib/dagslinger-lijn.ts` | De vorm van de dagslinger (lineaal en kwaststreek) |
 | `src/lib/menu.ts` | Menu-instellingen |
 | `src/lib/inhoud/vakiconen.ts` | De icoontjes bij vakken en onderdelen, op naam |
 | `src/lib/verf.ts` | De verf die over het middagvlak stroomt |
-| `src/lib/components/` | Header, footer, badges en de dagslinger |
+| `src/lib/aandacht.ts` | Merkt welke kaart onder de muis of midden in beeld staat |
+| `src/lib/components/` | Header, footer, badges, tekeningen en de dagslinger |
 | `src/lib/styles/app.css` | Kleuren, maten en basisstijlen |
 | `src/lib/assets/` | Afbeeldingen en iconen |
 
@@ -58,7 +59,7 @@ Zet in `src/lib/inhoud/dagrooster.ts` een blok op de juiste plek in de lijst `mo
 { tijd: '10.15', titel: 'Pauze', tekst: 'Korte uitleg.', onderdelen: ['Buiten spelen'], dagdeel: 'ochtend' },
 ```
 
-`titel` en `dagdeel` zijn verplicht. De momenten worden per `dagdeel` samen in één vlak gezet (ochtend en middag) en de slinger wordt vanzelf langer. Het moment met `einde: true` (het einde van de schooldag) staat los onder de middag, aan het eind van de lijn. De eerste en laatste tijd worden ook op de homepagina en bovenaan de dagpagina getoond. De tijden in de inleidende zin van de dagpagina en in de paginabeschrijving pas je daar zelf aan.
+`titel` en `dagdeel` zijn verplicht. De tijd van het eerste moment staat boven het ochtendvlak, met `beginTitel` ernaast. De momenten worden per `dagdeel` samen in één vlak gezet (ochtend en middag) en de slinger wordt vanzelf langer. Het moment met `einde: true` (het einde van de schooldag) staat los onder de middag, aan het eind van de lijn. De eerste en laatste tijd worden ook op de homepagina en bovenaan de dagpagina getoond. De tijden in de inleidende zin van de dagpagina en in de paginabeschrijving pas je daar zelf aan.
 
 ## Een pagina of menu-item toevoegen
 

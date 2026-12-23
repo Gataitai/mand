@@ -15,6 +15,9 @@ export type Moment = {
 	einde?: boolean;
 };
 
+/** Staat naast de eerste tijd, boven het ochtendvlak. */
+export const beginTitel = 'Begin van de dag';
+
 export const momenten: Moment[] = [
 	{
 		tijd: '8.30',

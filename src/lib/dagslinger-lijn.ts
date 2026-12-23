@@ -10,10 +10,8 @@ export type Maten = {
 	ochtend: number[];
 	middag: number[];
 	einde: number[];
-	/** Boven- en onderkant van de open strook; `null` als er geen sprong is. */
-	strook: { boven: number; onder: number } | null;
-	/** Hoe ver de boog naar rechts gaat. */
-	bereik: number;
+	/** Waar de lineaal stopt en waar het tafelblad ligt; `null` als er geen val is. */
+	val: { af: number; tafel: number } | null;
 	/** Hoe ver de penseelstreek uitslingert. */
 	uitslag: number;
 };
@@ -21,21 +19,17 @@ export type Maten = {
 export type Lijn = {
 	recht: string;
 	streepjes: string;
-	boog: string;
 	penseel: string;
 	begin: number;
 	eind: number;
-	/** Waar de sprong begint en landt. */
+	/** Waar de reiziger valt, en waar hij op het tafelblad verder gaat. */
 	afzet: number;
 	landing: number;
 	sprong: boolean;
-	/** Punten op de boog en op de streek, van boven naar beneden. */
-	boogPunten: Punt[];
+	/** Punten op de streek, van boven naar beneden. */
 	penseelPunten: Punt[];
 	/** Afstand langs de streek, per punt. */
 	penseelLengtes: number[];
-	/** Hoogte van de eerste stip van de middag. */
-	middag: number;
 };
 
 const p = (x: number, y: number): Punt => ({ x, y });
@@ -66,11 +60,11 @@ export function maakLijn(m: Maten): Lijn {
 	const alle = [...m.ochtend, ...m.middag, ...m.einde];
 	const begin = alle[0] ?? 0;
 	const eind = alle[alle.length - 1] ?? 0;
-	const sprong = m.strook !== null && m.ochtend.length > 0 && m.middag.length > 0;
+	const sprong = m.val !== null && m.ochtend.length > 0;
 
 	// Zonder middag loopt de rechte lijn door tot het einde van de dag.
-	const afzet = sprong ? m.strook!.boven + (m.strook!.onder - m.strook!.boven) * 0.7 : m.middag.length ? begin : eind;
-	const landing = sprong ? m.strook!.onder - (m.strook!.onder - m.strook!.boven) * 0.22 : afzet;
+	const afzet = sprong ? m.val!.af : m.middag.length ? begin : eind;
+	const landing = sprong ? m.val!.tafel : afzet;
 
 	const recht = m.ochtend.length ? `M${getal(x)} ${getal(begin)}V${getal(afzet)}` : '';
 	let streepjes = '';
@@ -80,30 +74,11 @@ export function maakLijn(m: Maten): Lijn {
 		}
 	}
 
-	// De sprong: afzetten in de strook, met een boog eroverheen en rechts landen.
-	const plas = p(x + m.bereik, landing);
-	const bogen: Kromme[] = [];
-	if (sprong) {
-		const { boven, onder } = m.strook!;
-		const top = boven + (onder - boven) * 0.15;
-		// Hoogte van de stuurpunten, zodat het hoogste punt van de boog op `top` ligt.
-		const stuur = (top - (afzet + landing) / 8) / 0.75;
-		bogen.push([p(x, afzet), p(x + m.bereik * 0.25, stuur), p(x + m.bereik * 0.75, stuur), plas]);
-	}
-
-	// De penseelstreek slingert van stip naar stip. Elke golf heeft dezelfde S-vorm, zodat de
+	// De penseelstreek slingert van de tafel en van stip naar stip. Elke golf heeft dezelfde S-vorm, zodat de
 	// streek zonder knikken doorloopt.
 	const streken: Kromme[] = [];
-	if (sprong) {
-		// Van de verfplas terug naar de linkerkolom, boven het middagvlak langs.
-		streken.push([
-			plas,
-			p(x + m.bereik * 0.35, landing + 2),
-			p(x - m.uitslag * 0.9, m.strook!.onder - 10),
-			p(x, m.middag[0])
-		]);
-	}
-	const haltes = m.middag.length ? [...m.middag, ...m.einde] : [];
+	const haltes =
+		sprong || m.middag.length ? [...(sprong ? [landing] : []), ...m.middag, ...m.einde] : [];
 	for (let i = 1; i < haltes.length; i++) {
 		const golven = Math.max(1, Math.round((haltes[i] - haltes[i - 1]) / 180));
 		const d = (haltes[i] - haltes[i - 1]) / golven;
@@ -122,30 +97,15 @@ export function maakLijn(m: Maten): Lijn {
 	return {
 		recht,
 		streepjes,
-		boog: pad(bogen),
 		penseel: pad(streken),
 		begin,
 		eind,
 		afzet,
 		landing,
 		sprong,
-		boogPunten: bemonster(bogen),
 		penseelPunten,
 		penseelLengtes: meetLengtes(penseelPunten),
-		middag: m.middag[0] ?? eind
 	};
-}
-
-/**
- * Het punt op de boog na een deel `t` (0 tot 1) van de vlucht. De punten liggen op gelijke
- * tijdstappen, dus bovenin gaat het vanzelf langzamer, zoals bij een echte sprong.
- */
-export function puntOpBoog(punten: Punt[], t: number): Punt {
-	const plek = (punten.length - 1) * Math.min(1, Math.max(0, t));
-	const i = Math.min(punten.length - 2, Math.floor(plek));
-	const deel = plek - i;
-	const [a, b] = [punten[i], punten[i + 1]];
-	return p(a.x + (b.x - a.x) * deel, a.y + (b.y - a.y) * deel);
 }
 
 /** Per punt de afstand langs de lijn vanaf het begin. */

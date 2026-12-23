@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { aandacht } from '#lib/aandacht.ts';
 	import FlipBadge from '#lib/components/FlipBadge.svelte';
 	import Dagtekening from '#lib/components/Dagtekening.svelte';
 	import Vakicoon from '#lib/components/Vakicoon.svelte';
 	import foto from '#lib/assets/wonderatelier.webp';
-	import schilderen from '#lib/assets/detail-schilderen.webp';
 	import { begintijd, eindtijd, momenten } from '#lib/inhoud/dagrooster.ts';
 	import { kernwaarden } from '#lib/inhoud/kernwaarden.ts';
 	import { href } from '#lib/menu.ts';
@@ -16,6 +16,9 @@
 			onderdelen: momenten.flatMap((m) => (m.dagdeel === 'middag' ? (m.onderdelen ?? []) : []))
 		}
 	];
+
+	/* Welke tekeningen bewegen, per kaart. */
+	const levend = $state<Record<string, boolean>>({});
 
 	let gedraaid = $state<string | null>(null);
 
@@ -35,7 +38,7 @@
 
 <div class="opening sectie band-vlak">
 	<div class="opening-rij binnen">
-		<div>
+		<div class="opening-tekst">
 			<h1><span>Leren met hoofd,</span> <span>hart en handen</span></h1>
 			<p class="lead">
 				CBS het Wonderwijs is een christelijke daltonschool. In de ochtend ligt de nadruk op de
@@ -60,35 +63,37 @@
 	</div>
 </div>
 
-<section class="sectie" aria-labelledby="over">
-	<div class="over binnen">
-		<div>
-			<h2 id="over">Over onze school</h2>
-			<p class="lead">
+<section class="over sectie" aria-labelledby="over">
+	<div class="binnen">
+		<h2 id="over">Over onze school</h2>
+		<div class="over-tekst">
+			<p class="inleiding">
 				Welkom bij CBS het Wonderwijs. Wij zijn een christelijke daltonschool waar eigenaarschap,
-				verbinding en verwondering centraal staan. Vanuit het daltononderwijs leren kinderen
-				zelfstandig werken, samenwerken, verantwoordelijkheid nemen en reflecteren op hun eigen
-				ontwikkeling.
+				verbinding en verwondering centraal staan.
 			</p>
-			<p>
-				Bij ons gaat leren verder dan de basisvakken. Wij besteden veel aandacht aan creatieve
-				vakken en geven kinderen de ruimte om te experimenteren, hun eigen fantasie te gebruiken en
-				hun talenten te ontdekken. In ons Wonderatelier en Wondermuseum krijgen creativiteit en
-				verbeeldingskracht een bijzondere plek.
-			</p>
+			<div>
+				<p>
+					Vanuit het daltononderwijs leren kinderen zelfstandig werken, samenwerken,
+					verantwoordelijkheid nemen en reflecteren op hun eigen ontwikkeling.
+				</p>
+				<p>
+					Bij ons gaat leren verder dan de basisvakken. Wij besteden veel aandacht aan creatieve
+					vakken en geven kinderen de ruimte om te experimenteren, hun eigen fantasie te gebruiken
+					en hun talenten te ontdekken. In ons Wonderatelier en Wondermuseum krijgen creativiteit en
+					verbeeldingskracht een bijzondere plek.
+				</p>
+			</div>
+		</div>
+		<div
+			class="overtuiging band-warm"
+			{@attach aandacht((aan) => (levend.bloemen = aan))}
+		>
+			<div class="bloemen"><Dagtekening dagdeel="bloemen" levend={levend.bloemen} /></div>
 			<p>
 				Wij geloven dat ieder kind uniek is en zich vanuit vertrouwen, plezier en nieuwsgierigheid
 				mag ontwikkelen.
 			</p>
 		</div>
-		<img
-			class="detail"
-			src={schilderen}
-			width="330"
-			height="410"
-			alt="Een meisje schildert lachend aan een houten tafel"
-			loading="lazy"
-		/>
 	</div>
 </section>
 
@@ -100,14 +105,19 @@
 		</div>
 		<div class="dagdelen">
 			{#each dagdelen as deel (deel.naam)}
-				<div class={['dagdeel', deel.klasse]}>
+				<div
+					class={['dagdeel', deel.klasse]}
+					{@attach aandacht((aan) => (levend[deel.klasse] = aan))}
+				>
 					<h3>{deel.naam}</h3>
 					<ul>
 						{#each deel.onderdelen as onderdeel (onderdeel)}
 							<li><span class="rondje"><Vakicoon naam={onderdeel} /></span>{onderdeel}</li>
 						{/each}
 					</ul>
-					<div class="tekening"><Dagtekening dagdeel={deel.klasse} /></div>
+					<div class="tekening">
+						<Dagtekening dagdeel={deel.klasse} levend={levend[deel.klasse]} />
+					</div>
 				</div>
 			{/each}
 		</div>
@@ -147,12 +157,20 @@
 
 <style>
 	/* ---------- Opening ---------- */
+	/* De foto steekt onder de groene band uit; de sectie eronder houdt daar ruimte voor vrij. */
+	.opening,
+	.over {
+		--uitsteek: var(--ruimte-6);
+	}
+
 	.opening {
 		padding-top: var(--ruimte-5);
+		padding-bottom: 0;
 	}
 
 	/* Deze kop staat altijd op twee regels. */
 	h1 {
+		margin-bottom: var(--gat-items);
 		font-size: min(var(--maat-h1), 10.5vw);
 	}
 
@@ -164,13 +182,13 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--gat-kolommen);
-		align-items: center;
 	}
 
 	.opening-foto {
 		overflow: hidden;
 		isolation: isolate;
 		aspect-ratio: 4 / 3;
+		margin-bottom: calc(-1 * var(--uitsteek));
 		border-radius: var(--hoek);
 	}
 
@@ -198,39 +216,83 @@
 
 	@media (min-width: 700px) {
 		.opening {
-			padding-top: var(--sectie);
+			padding-top: var(--ruimte-7);
+		}
+
+		.opening-foto {
+			aspect-ratio: 16 / 9;
 		}
 	}
 
 	@media (min-width: 1000px) {
-		.opening-rij {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+		.opening,
+		.over {
+			--uitsteek: var(--ruimte-7);
 		}
 
-		/* Grote organische bocht aan de linkerkant. */
+		/* Dezelfde twee kolommen als bij 'Over onze school'. */
+		.opening-rij,
+		.over-tekst {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+		}
+
+		.opening-tekst {
+			padding-bottom: var(--ruimte-7);
+		}
+
+		/* Breed genoeg om het opschrift op de muur helemaal te laten zien. */
 		.opening-foto {
-			border-radius: 38% var(--hoek) var(--hoek) 30% / 45% var(--hoek) var(--hoek) 40%;
+			align-self: end;
+			aspect-ratio: 5 / 4;
 		}
 	}
 
 	/* ---------- Over onze school ---------- */
 	.over {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--gat-kolommen);
-		align-items: center;
+		padding-top: calc(var(--sectie) + var(--uitsteek));
 	}
 
-	.detail {
+	.over h2 {
+		margin-bottom: var(--gat-items);
+	}
+
+	.over-tekst {
+		display: grid;
+		gap: var(--gat-items) var(--gat-kolommen);
+	}
+
+	.inleiding {
+		margin: 0;
+		color: var(--kleur-kop);
+		font: 500 var(--maat-h3) / 1.4 var(--kop-letter);
+	}
+
+	.overtuiging {
+		display: grid;
+		gap: var(--ruimte-5) var(--gat-kolommen);
+		align-items: center;
+		margin-top: var(--ruimte-6);
+		padding: var(--ruimte-6) var(--ruimte-5);
+		border-radius: var(--hoek);
+	}
+
+	.overtuiging p {
+		max-width: none;
+		color: var(--kleur-verwondering);
+		font: 540 var(--maat-h3) / 1.35 var(--kop-letter);
+		text-wrap: balance;
+	}
+
+	.bloemen {
 		width: 100%;
-		max-width: 340px;
-		border-radius: 45% var(--hoek) var(--hoek) var(--hoek) / 32% var(--hoek) var(--hoek) var(--hoek);
+		max-width: 13rem;
+		margin-inline: auto;
 	}
 
 	@media (min-width: 700px) {
-		.over {
-			grid-template-columns: minmax(0, var(--breedte-tekst)) minmax(0, 340px);
-			justify-content: space-between;
+		.overtuiging {
+			grid-template-columns: 11rem minmax(0, 1fr);
+			padding: var(--vlak-binnen);
 		}
 	}
 
@@ -246,11 +308,11 @@
 	/* ---------- Zo ziet een dag eruit ---------- */
 	.dagdelen {
 		display: grid;
-		gap: var(--ruimte-3);
+		gap: var(--gat-items);
 	}
 
 	.dagdeel {
-		padding: var(--ruimte-3);
+		padding: var(--ruimte-5);
 		border-radius: var(--hoek);
 	}
 
@@ -265,10 +327,10 @@
 	.dagdeel ul {
 		display: grid;
 		align-content: start;
-		gap: var(--ruimte-1);
+		gap: var(--ruimte-3);
 	}
 
-	/* Op smalle schermen onder de lijst, onderaan de kaart; op brede schermen rechts. */
+	/* De tekening staat onder de lijst; op brede schermen rechts ervan. */
 	.dagdeel {
 		display: flex;
 		flex-direction: column;
@@ -278,7 +340,7 @@
 		width: 100%;
 		max-width: 13rem;
 		margin: auto auto 0;
-		padding-top: var(--ruimte-4);
+		padding-top: var(--ruimte-5);
 	}
 
 	.rondje {
@@ -294,21 +356,16 @@
 	.dagdeel li {
 		display: flex;
 		align-items: center;
-		gap: var(--ruimte-1);
+		gap: var(--ruimte-2);
 		min-width: 0;
 		line-height: 1.25;
 		font-size: var(--maat-lead);
 	}
 
-	@media (min-width: 340px) {
-		.dagdelen {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
+	/* Op de telefoon onder elkaar, vanaf hier naast elkaar. */
 	@media (min-width: 700px) {
 		.dagdelen {
-			gap: var(--gat-items);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
 		.dagdeel {
@@ -316,10 +373,6 @@
 		}
 
 		.dagdeel ul {
-			gap: var(--ruimte-2);
-		}
-
-		.dagdeel li {
 			gap: var(--ruimte-2);
 		}
 	}

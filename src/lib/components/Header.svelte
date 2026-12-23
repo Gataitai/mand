@@ -30,9 +30,7 @@
 
 	function wisselMenu() {
 		menuOpen = !menuOpen;
-		// Op de telefoon staan de subpagina's meteen zichtbaar.
-		const groep = menu.find((item) => 'items' in item);
-		zet(menuOpen && groep ? groep.label : null);
+		zet(null);
 	}
 
 	function klik(e: MouseEvent, label: string) {
@@ -437,7 +435,8 @@
 		 * De tekst begint precies onder de linkerkant van het logo. De gekleurde vlakken
 		 * steken daarom iets uit in de marge.
 		 */
-		.hoofd {
+		.hoofd,
+		.paneel a {
 			justify-content: space-between;
 			width: calc(100% + 2 * var(--ruimte-2));
 			min-height: var(--rij-hoogte);
@@ -446,25 +445,13 @@
 			font-size: var(--maat-h3);
 		}
 
-		.paneel {
+		/* Eén lijst: de subpagina's staan gewoon onder Home, zonder tweede uitklapmenu. */
+		.groep > .hoofd {
 			display: none;
-		}
-
-		.open .paneel {
-			display: block;
 		}
 
 		.paneel ul {
 			gap: var(--ruimte-1);
-			margin-inline: calc(-1 * var(--ruimte-2));
-			padding: var(--ruimte-2);
-			border-radius: var(--hoek);
-			background: var(--kleur-achtergrond);
-		}
-
-		/* Iets ingesprongen: hoort bij het kopje erboven. */
-		.paneel a {
-			padding-inline: var(--ruimte-3);
 		}
 
 		.hoofd:active,
@@ -526,10 +513,6 @@
 				max-height: none;
 				padding-inline: var(--ruimte-2);
 				box-shadow: none;
-			}
-
-			.paneel {
-				display: block;
 			}
 		}
 	}

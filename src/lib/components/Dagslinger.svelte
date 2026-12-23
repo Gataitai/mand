@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Dagtekening from '#lib/components/Dagtekening.svelte';
 	import Vakicoon from '#lib/components/Vakicoon.svelte';
 	import {
 		lengteOpHoogte,
 		maakLijn,
-		puntOpBoog,
 		puntOpStreek,
 		type Lijn
 	} from '#lib/dagslinger-lijn.ts';
 	import { verfpad } from '#lib/verf.ts';
-	import type { Moment } from '#lib/inhoud/dagrooster.ts';
+	import { beginTitel, type Moment } from '#lib/inhoud/dagrooster.ts';
 
 	let { momenten }: { momenten: Moment[] } = $props();
 
@@ -22,21 +22,19 @@
 			.filter((deel) => deel.momenten.length)
 	);
 	const slot = $derived(momenten.filter((m) => m.einde));
-	const heeftSprong = $derived(delen.length === 2);
+	/* De begintijd staat boven het eerste vlak, zoals het einde onder het laatste staat. */
+	const begintijd = $derived(delen[0]?.momenten[0].tijd);
+	const staatBoven = (deel: number, moment: number) => !!begintijd && !deel && !moment;
 
 	/*
-	 * Verfspetters rond de landing: richting (graden, 0 = rechts, -90 = omhoog), afstand en
-	 * maat in rem, en hoe langgerekt de druppel is. Een kroon
-	 * van druppels om de verfplas. Alles blijft in de open strook of verdwijnt achter het vlak.
+	 * Verfspetters rond de hoek waar de verf neerkomt: richting (graden, 0 = rechts,
+	 * -90 = omhoog), afstand en maat, en hoe langgerekt de druppel is.
 	 */
 	const spetters = [
-		{ hoek: -168, afstand: 5, maat: 0.5, rek: 1.7, kleur: 'terracotta' },
-		{ hoek: -146, afstand: 2.9, maat: 0.65, rek: 1.7, kleur: 'klei' },
-		{ hoek: -118, afstand: 2.9, maat: 0.45, rek: 1.8, kleur: 'salie' },
-		{ hoek: -62, afstand: 2.8, maat: 0.6, rek: 1.7, kleur: 'bruin' },
-		{ hoek: -36, afstand: 3.2, maat: 0.8, rek: 1.6, kleur: 'salie' },
-		{ hoek: -28, afstand: 4.8, maat: 0.4, rek: 1.6, kleur: 'klei' },
-		{ hoek: -8, afstand: 5.2, maat: 0.6, rek: 1.8, kleur: 'terracotta' }
+		{ hoek: -72, afstand: 2, maat: 0.4, rek: 1.6 },
+		{ hoek: -48, afstand: 2.7, maat: 0.65, rek: 1.5 },
+		{ hoek: -30, afstand: 2.1, maat: 0.4, rek: 1.8 },
+		{ hoek: -22, afstand: 3.6, maat: 0.45, rek: 1.7 }
 	].map((s) => {
 		const r = (s.hoek * Math.PI) / 180;
 		return { ...s, x: Math.cos(r) * s.afstand, y: -Math.sin(r) * s.afstand };
@@ -56,8 +54,11 @@
 	/* Is het middagvlak vol, dan druipt de verf er aan de onderkant uit. */
 	let vol = $state(true);
 
-	const SPRONGDUUR = 1000;
+	const SPRONGDUUR = 1150;
+	const RAAK = 0.4; // deel van de sprong waarop de reiziger de verfpot raakt
 	const VERFDUUR = 1700;
+	const TAFEL = 2.75; // hoogte van het tafelblad boven het vlak, gelijk aan --tafel
+	const POT_VALT = -0.25; // zoveel verftijd duurt het omvallen van de pot
 	const TOPSNELHEID = 900; // pixels per seconde
 	const klem = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -67,14 +68,15 @@
 		let midden = 0;
 		let bovenkant = 0;
 		let hoogte = 0;
-		let breedte = 0;
 		let venster = innerHeight;
 		let y = 0; // plek op de rechte lijn
-		let weg = 0; // plek op de penseelstreek, als afstand vanaf de plas
+		let weg = 0; // plek op de penseelstreek, als afstand vanaf de pot
 		let lengte = 0;
 		let snelheid = 0;
+		let smal = false;
 		let verf = 0;
-		let vlak = { breed: 0, hoog: 0, bron: 0 };
+		let vlak = { breed: 0, hoog: 0 };
+		let potrand = 0; // hoogte van de reiziger als hij de pot raakt
 		let sprong = 0; // 0 = ochtend, 1 = middag
 		let beeld = 0;
 		let vorige = 0;
@@ -90,29 +92,27 @@
 					return r.top + r.height / 2 - vak.top;
 				});
 			const open = strook?.getBoundingClientRect();
-			const smal = vak.width < 640;
+			smal = vak.width < 640;
+			const stijl = getComputedStyle(wortel);
+			const maat = rem * parseFloat(stijl.getPropertyValue('--schaal'));
+			const tafel = open ? open.bottom - vak.top - TAFEL * maat : 0;
+			potrand = tafel - 4 * maat - 14;
 			const maten = {
 				ochtend: stippen('ochtend'),
 				middag: stippen('middag'),
 				einde: stippen('einde'),
-				strook: open ? { boven: open.top - vak.top, onder: open.bottom - vak.top } : null,
-				bereik: vak.width * (smal ? 0.45 : 0.34),
-				uitslag: rem * (smal ? 1.7 : 4.5)
+				val: open ? { af: open.top - vak.top + open.height * 0.08, tafel: tafel - 10 } : null,
+				uitslag: rem * (smal ? 1.4 : 4.5)
 			};
 			meting = maakLijn({ ...maten, x: midden });
 			lijn = meting;
 			lengte = meting.penseelLengtes.at(-1) ?? 0;
 			if (verfvlak) {
 				const r = verfvlak.getBoundingClientRect();
-				vlak = {
-					breed: r.width,
-					hoog: r.height,
-					bron: midden + maten.bereik - (r.left - vak.left)
-				};
+				vlak = { breed: r.width, hoog: r.height };
 			}
 			bovenkant = vak.top + scrollY;
 			hoogte = vak.height;
-			breedte = vak.width;
 			venster = innerHeight;
 			direct = true;
 			wek();
@@ -126,48 +126,59 @@
 			let breed = 1;
 			let hoog = 1;
 			let blob = sprong;
-			// Tot waar de lijn al gelopen is: 's ochtends tot aan de reiziger, tijdens de sprong
-			// ook de boog tot aan de reiziger. De penseelstreek heeft zijn eigen maat (--rest).
-			let rechts = l.sprong ? breedte - midden - 12 : 0;
+			// Tot waar de lijn al gelopen is. De penseelstreek heeft zijn eigen maat (--rest).
 			let onder = hoogte - y;
 
 			if (sprong > 0 && sprong < 1) {
-				// Even inveren, vliegen, neerploffen.
-				const vlucht = klem((sprong - 0.14) / 0.72, 0, 1);
-				punt = puntOpBoog(l.boogPunten, vlucht);
-				const inveren = sprong < 0.14 ? Math.sin((sprong / 0.14) * Math.PI) : 0;
-				const plof = sprong > 0.86 ? Math.sin(((sprong - 0.86) / 0.14) * Math.PI) : 0;
-				const rekken = Math.sin(vlucht * Math.PI);
-				draai = vlucht * 360;
-				breed = 1 + 0.35 * (inveren + plof) - 0.14 * rekken;
-				hoog = 1 - 0.3 * (inveren + plof) + 0.22 * rekken;
-				blob = vlucht;
-				rechts = breedte - punt.x;
-				onder = 0;
+				// Alleen recht omlaag: vallen op de pot, even opveren en neerkomen op de tafel.
+				let hier: number;
+				if (sprong < RAAK) {
+					const val = sprong / RAAK;
+					hier = l.afzet + (potrand - l.afzet) * val * val;
+					breed = 1 - 0.14 * val;
+					hoog = 1 + 0.2 * val;
+				} else {
+					const na = (sprong - RAAK) / (1 - RAAK);
+					const wip = 1.6 * (potrand - l.afzet) * na * (1 - na);
+					hier = potrand + (l.landing - potrand) * na * na - wip;
+					const plof = Math.max(0, 1 - na / 0.18, (na - 0.88) / 0.12);
+					breed = 1 + 0.3 * plof;
+					hoog = 1 - 0.28 * plof;
+					draai = klem((na - 0.15) / 0.7, 0, 1) * 360;
+				}
+				punt = { x: midden, y: hier };
+				// Hij duikt in de verf en komt er als klodder uit.
+				blob = klem((sprong - RAAK) / 0.15, 0, 1);
+				onder = hoogte - (sprong < RAAK ? hier : l.landing);
 			} else if (sprong === 1) {
 				punt = puntOpStreek(l, weg);
-				rechts = onder = 0;
+				onder = 0;
 			}
 
 			reiziger.style.transform = `translate(${punt.x}px, ${punt.y}px) scale(${breed}, ${hoog}) rotate(${draai}deg)`;
 			reiziger.style.setProperty('--blob', String(blob));
+			// Hoe ver de tekeningen in de vlakken zijn. Op de telefoon staan ze onderaan het vlak,
+			// dus daar beginnen ze later.
+			const deel = (n: number, van: number) => String(klem((n - van) / (0.93 - van), 0, 1));
+			const ochtend = sprong > 0 ? 1 : (y - l.begin) / (l.afzet - l.begin || 1);
+			const middag = sprong < 1 ? 0 : weg / (lengte || 1);
+			wortel.style.setProperty('--p-ochtend', deel(ochtend, smal ? 0.45 : 0.12));
+			wortel.style.setProperty('--p-middag', deel(middag, smal ? 0.5 : 0.22));
+
 			if (gelopen) {
-				gelopen.style.clipPath = `inset(-1rem ${rechts ? `${rechts}px` : '-1rem'} ${onder ? `${onder}px` : '-1rem'} -1rem)`;
+				gelopen.style.clipPath = `inset(-1rem -1rem ${onder ? `${onder}px` : '-1rem'} -1rem)`;
 				gelopen.style.setProperty('--rest', String(1 - weg / (lengte || 1)));
 				gelopen.style.setProperty('--streek', sprong === 1 && weg > 1 ? '1' : '0');
 			}
 		}
 
-		/* De verf op het middagvlak: 0 = nog niets, 1 = helemaal vol. */
+		/* De verf op het middagvlak: tot 0 valt de pot nog om, 1 = helemaal vol. */
 		function tekenVerf() {
 			if (!verfvlak) return;
 			const bezig = verf < 1;
 			verfvlak.style.background = bezig ? 'none' : '';
-			const [rand, laag] = verfvlak.querySelectorAll('path');
-			const pad = (voor: number) =>
-				bezig && verf > 0 ? verfpad(vlak.breed, vlak.hoog, vlak.bron, verf, voor) : '';
-			rand.setAttribute('d', pad(9));
-			laag.setAttribute('d', pad(0));
+			const pad = bezig && verf > 0 ? verfpad(vlak.breed, vlak.hoog, verf) : '';
+			verfvlak.querySelector('path')!.setAttribute('d', pad);
 			vol = !bezig;
 		}
 
@@ -191,16 +202,6 @@
 			return nieuw;
 		}
 
-		/*
-		 * Hoe ver de reiziger op de penseelstreek hoort te zijn. Het eerste stuk loopt bijna
-		 * vlak; dat wordt over meer scrollen verdeeld, zodat hij niet opzij schiet.
-		 */
-		function doelOpStreek(l: Lijn, peil: number) {
-			const bij = Math.min(l.middag + 280, l.eind);
-			if (!l.sprong || peil >= bij) return lengteOpHoogte(l, peil);
-			return lengteOpHoogte(l, bij) * klem((peil - l.landing) / (bij - l.landing || 1), 0, 1);
-		}
-
 		function stap(nu: number) {
 			beeld = 0;
 			const l = meting;
@@ -219,7 +220,7 @@
 				snelheid = 0;
 			} else if (l.sprong && sprong !== doel) {
 				// Is de hele sprong al uit beeld, dan hoeft hij niet meer.
-				if (doel ? l.landing < zichtBoven : l.afzet - (l.landing - l.afzet) * 8 > zichtOnder) {
+				if (doel ? l.landing < zichtBoven : l.afzet > zichtOnder) {
 					sprong = doel;
 					snelheid = 0;
 					weg = 0;
@@ -237,7 +238,7 @@
 				snelheid = 0;
 				bezig = true;
 			} else if (sprong === 1) {
-				const naar = doel ? doelOpStreek(l, peil) : 0;
+				const naar = doel ? lengteOpHoogte(l, peil) : 0;
 				// Nooit ver buiten beeld achterblijven: dan komt hij van boven of onder weer binnen.
 				const nu = klem(weg, lengteOpHoogte(l, zichtBoven), lengteOpHoogte(l, zichtOnder));
 				weg = direct ? naar : klem(volg(nu, naar, dt), 0, lengte);
@@ -258,14 +259,14 @@
 				}
 			}
 
-			const geland = sprong > 0.86;
+			const geland = sprong > RAAK;
 			if (l.sprong) {
 				zetLanding(geland, !direct);
 				const vorigeVerf = verf;
-				if (direct) verf = geland ? 1 : 0;
-				else verf = klem(verf + (geland ? dt / VERFDUUR : -dt / (VERFDUUR * 0.6)), 0, 1);
+				if (direct) verf = geland ? 1 : POT_VALT;
+				else verf = klem(verf + (geland ? dt / VERFDUUR : -dt / (VERFDUUR * 0.6)), POT_VALT, 1);
 				if (verf !== vorigeVerf || direct) tekenVerf();
-				if (verf !== (geland ? 1 : 0)) bezig = true;
+				if (verf !== (geland ? 1 : POT_VALT)) bezig = true;
 			}
 			teken();
 			direct = false;
@@ -292,6 +293,8 @@
 				huppel = false;
 				verf = 1;
 				tekenVerf();
+				wortel.style.removeProperty('--p-ochtend');
+				wortel.style.removeProperty('--p-middag');
 			} else {
 				direct = true;
 				wek();
@@ -321,8 +324,8 @@
 	});
 </script>
 
-{#snippet inhoud(moment: Moment)}
-	{#if moment.tijd}
+{#snippet inhoud(moment: Moment, metTijd = true)}
+	{#if moment.tijd && metTijd}
 		<p class="tijd">{moment.tijd}</p>
 	{/if}
 	<div class="uitleg">
@@ -344,7 +347,6 @@
 	{#if lijn}
 		<path class="recht" d={lijn.recht} />
 		<path class="streepjes" d={lijn.streepjes} />
-		<path class="boog" d={lijn.boog} />
 		<path class="penseel" d={lijn.penseel} pathLength="1" />
 	{/if}
 {/snippet}
@@ -353,22 +355,53 @@
 	class={['dag', fase !== 'stil' && fase, { klaar: lijn, vloeiend, huppel, vol }]}
 	bind:this={wortel}
 >
+	{#if begintijd}
+		<div class="start">
+			<span class="stip" data-stip={delen[0].naam} aria-hidden="true"></span>
+			<div class="rij-kop">
+				<p class="tijd">{begintijd}</p>
+				<p class="titel">{beginTitel}</p>
+			</div>
+		</div>
+	{/if}
+
 	{#each delen as deel, d (deel.naam)}
 		{#if d === 1}
 			<div class="strook" aria-hidden="true" bind:this={strook}>
-				<svg class="reserve" viewBox="0 0 100 100" preserveAspectRatio="none">
-					<path class="streek" d="M100 78C35 79 -15 94 0 130" vector-effect="non-scaling-stroke" />
-					<path d="M0 70C25 -5 75 -5 100 78" vector-effect="non-scaling-stroke" />
-				</svg>
-				<!-- De verfplas, met druipers die in het middagvlak overlopen. -->
-				<svg class="plas" viewBox="0 0 180 60">
-					<path
-						d="M20 24C14 12 30 9 42 12C50 2 68 8 80 5C94 0 108 6 118 9C132 3 150 8 156 16C168 17 170 29 158 31C150 33 146 32 144 37C143 46 146 57 160 60H118C130 57 131 50 130 43C129 37 121 37 119 42C117 48 113 48 111 43C109 37 103 37 101 42C100 50 102 57 114 60H58C72 57 74 50 73 42C72 35 64 35 62 40C60 46 55 46 53 41C51 36 47 34 40 34C30 35 23 32 20 24Z"
-					/>
-				</svg>
+				<span class="reserve"></span>
+				<div class="toneel">
+					<svg class="tafel" viewBox="0 0 86 92">
+						<path d="M12 24H20V89H12ZM68 24H76V89H68Z" />
+						<path d="M8 10H80V26H8Z" />
+						<path d="M4 2H82A2 2 0 0 1 84 4V10A2 2 0 0 1 82 12H4A2 2 0 0 1 2 10V4A2 2 0 0 1 4 2Z" />
+					</svg>
+					<svg class="kwast blijft" viewBox="0 0 12 56">
+						<path class="steel" d="M4.5 24H7.5L8 54H4Z" />
+						<path class="haar" d="M3 16C1 10 4 5 6 2C8 5 11 10 9 16Z" />
+						<path class="bus" d="M3 16H9V25H3Z" />
+					</svg>
+					<div class="kwast valt">
+						<svg viewBox="0 0 12 56">
+							<path class="steel" d="M4.5 24H7.5L8 54H4Z" />
+							<path class="haar groen" d="M3 16C1 10 4 5 6 2C8 5 11 10 9 16Z" />
+							<path class="bus" d="M3 16H9V25H3Z" />
+						</svg>
+					</div>
+					<svg class="blik" viewBox="0 0 56 64">
+						<path class="hengsel" d="M5 14C2 44 54 44 51 14" />
+						<path class="wit" d="M4 10V56C4 66 52 66 52 56V10Z" />
+						<path class="etiket" d="M4 28C14 35 42 35 52 28V48C42 55 14 55 4 48Z" />
+						<path class="verfkleur" d="M52 10A24 7 0 1 1 4 10A24 7 0 0 1 52 10Z" />
+					</svg>
+					<svg class="stroompje" viewBox="0 0 52 60">
+						<path
+							d="M4 24C8 16 12 8 17 3C28 7 34 22 35 36C36 43 42 45 51 46V60H10C9 54 11 48 10 42C10 35 8 29 4 24Z"
+						/>
+					</svg>
+				</div>
 				{#each spetters as s, i (i)}
 					<span
-						class="spetter {s.kleur}"
+						class="spetter"
 						style:--x={s.x}
 						style:--y={s.y}
 						style:--maat={s.maat}
@@ -381,7 +414,7 @@
 		<div class="paneel {deel.naam}">
 			{#if deel.naam === 'middag'}
 				<div class="verf" aria-hidden="true" bind:this={verfvlak}>
-					<svg><path class="natte-rand" /><path /></svg>
+					<svg><path /></svg>
 				</div>
 				<svg class="overloop" viewBox="0 0 160 34" aria-hidden="true">
 					<path
@@ -389,14 +422,21 @@
 					/>
 				</svg>
 			{/if}
-			<ol>
+			<ol class={{ 'met-tijden': deel.momenten.some((m, i) => m.tijd && !staatBoven(d, i)) }}>
 				{#each deel.momenten as moment, i (i)}
 					<li class="rij">
-						<span class="stip" data-stip={deel.naam} aria-hidden="true"></span>
-						{@render inhoud(moment)}
+						<!-- De val van de bal is zelf al de overgang; daar hoort geen stip bij. -->
+						{#if !staatBoven(d, i) && !(d === 1 && i === 0)}
+							<span class="stip" data-stip={deel.naam} aria-hidden="true"></span>
+						{/if}
+						{@render inhoud(moment, !staatBoven(d, i))}
 					</li>
 				{/each}
 			</ol>
+			<!-- Bouwt zich op terwijl de reiziger langs dit vlak gaat. -->
+			<div class="plaatje" style:--p="var(--p-{deel.naam}, 1)">
+				<Dagtekening dagdeel={deel.naam} />
+			</div>
 		</div>
 	{/each}
 
@@ -419,15 +459,18 @@
 <style>
 	.dag {
 		--kolom: 2rem;
-		--kolom-gat: var(--ruimte-3);
-		--strook: 8.5rem;
-		--boog-bereik: 45%;
-		--spat: 0.8;
+		--kolom-gat: var(--ruimte-4);
+		--strook: 10rem;
+		--schaal: 0.62; /* maat van tafel, pot en kwasten */
+		--u: calc(var(--schaal) * 1rem);
+		--midden: calc(var(--kolom) * 0.5);
+		--tafel: calc(2.75 * var(--u)); /* tafelblad boven het vlak */
 		position: relative;
 		/* Eigen stapelvolgorde, zodat de lijn nooit over de header komt. */
 		isolation: isolate;
 	}
 
+	.start,
 	.paneel,
 	.slot {
 		position: relative;
@@ -469,11 +512,6 @@
 		fill: var(--kleur-middag);
 	}
 
-	/* Een iets donkerder laagje dat vooruitloopt, zodat de verf dik en nat lijkt. */
-	.natte-rand {
-		fill: color-mix(in srgb, var(--kleur-middag) 80%, var(--kleur-accent));
-	}
-
 	.overloop {
 		position: absolute;
 		top: calc(100% - 1px);
@@ -504,8 +542,51 @@
 		padding: var(--vlak-binnen);
 	}
 
+	.start {
+		padding-bottom: var(--gat-items);
+	}
+
 	.slot {
-		padding: var(--ruimte-3) var(--vlak-binnen) 0;
+		padding-top: var(--gat-items);
+	}
+
+	/* Tijd met titel ernaast; op de telefoon vlak onder elkaar. */
+	.rij-kop,
+	.slot .rij {
+		display: flex;
+		flex-direction: column;
+		gap: calc(var(--ruimte-1) / 2);
+	}
+
+	.start .tijd,
+	.slot .tijd {
+		margin: 0;
+	}
+
+	.titel {
+		font: 600 var(--maat-h3) / 1.25 var(--kop-letter);
+	}
+
+	/* Vaste afstanden: titel, tekst en woordvlakjes krijgen elk evenveel lucht. */
+	.uitleg {
+		display: grid;
+		gap: var(--gat-tekst);
+	}
+
+	.uitleg > :global(*) {
+		margin: 0;
+	}
+
+	.uitleg ul {
+		margin-top: var(--ruimte-1);
+	}
+
+	/* Tekening onder de tekst; op brede schermen ernaast. */
+	.plaatje {
+		position: relative;
+		max-width: calc(13rem + 2 * var(--vlak-binnen));
+		margin-inline: auto;
+		padding: 0 var(--vlak-binnen) var(--vlak-binnen);
 	}
 
 	.rij {
@@ -524,7 +605,19 @@
 		translate: -50% -50%;
 		pointer-events: none;
 	}
+	/* Hier is het blok zelf het ijkpunt, niet een rij binnen de rand. */
+	.start .stip,
+	.slot .stip {
+		left: calc(-1 * (var(--kolom-gat) + var(--kolom) * 0.5));
+	}
 
+
+	/* Zonder tijd staat de stip naast de titel. */
+	ol:not(.met-tijden, .slot) .stip {
+		top: calc(var(--maat-h3) * 0.625);
+	}
+
+	.start .stip,
 	.ochtend .stip {
 		width: 0.9rem;
 		height: 0.9rem;
@@ -551,7 +644,7 @@
 	}
 
 	.tijd {
-		margin: 0 0 var(--ruimte-1);
+		margin: 0 0 var(--ruimte-2);
 		color: var(--kleur-tijd);
 		font: 600 var(--maat-h2) / 1 var(--kop-letter);
 	}
@@ -560,7 +653,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gat-knoppen);
-		margin-top: var(--gat-tekst);
 	}
 
 	ul li {
@@ -576,6 +668,7 @@
 	}
 
 	/* Vaste lijn voor vóór het laden en zonder JavaScript. */
+	.start::before,
 	.paneel::before,
 	.slot::before {
 		content: '';
@@ -585,8 +678,15 @@
 		pointer-events: none;
 	}
 
+	.start::before {
+		top: calc(var(--maat-h2) * 0.5);
+		bottom: 0;
+		width: 2.5px;
+		background: var(--kleur-lijn);
+	}
+
 	.ochtend::before {
-		top: calc(var(--vlak-binnen) + var(--maat-h2) * 0.5);
+		top: 0;
 		bottom: 0;
 		width: 10px;
 		background:
@@ -610,32 +710,26 @@
 		background: var(--kleur-accent);
 	}
 
+	/* Vast stukje kwaststreek, van de tafel tot de eerste stip van de middag. */
 	.reserve {
 		position: absolute;
-		top: 0;
-		left: calc(var(--kolom) * 0.5);
-		width: var(--boog-bereik);
-		height: 100%;
-		overflow: visible;
-		fill: none;
-		stroke: var(--kleur-lijn);
-		stroke-width: 2.5;
-		stroke-dasharray: 3 9;
-		stroke-linecap: round;
-	}
-
-	.reserve .streek {
-		stroke: var(--kleur-accent);
-		stroke-width: 7;
-		stroke-dasharray: none;
+		z-index: 1;
+		top: calc(100% - var(--tafel) - 0.5rem);
+		left: var(--midden);
+		width: 7px;
+		height: calc(var(--tafel) + var(--vlak-binnen) + var(--maat-h2) * 0.5 + 0.5rem);
+		border-radius: var(--hoek-knop);
+		background: var(--kleur-accent);
+		translate: -50% 0;
 	}
 
 	/* De rechte lijn loopt door tot het afzetpunt in de strook. */
 	.ochtend:has(+ .strook)::before {
-		bottom: calc(-0.7 * var(--strook));
+		bottom: calc(-0.08 * var(--strook));
 	}
 
 	.klaar .reserve,
+	.klaar .start::before,
 	.klaar .paneel::before,
 	.klaar .slot::before {
 		display: none;
@@ -654,8 +748,7 @@
 		pointer-events: none;
 	}
 
-	.recht,
-	.boog {
+	.recht {
 		stroke: var(--kleur-lijn);
 		stroke-width: 2.5;
 	}
@@ -665,9 +758,6 @@
 		stroke-width: 1.5;
 	}
 
-	.boog {
-		stroke-dasharray: 3 9;
-	}
 
 	.penseel {
 		stroke: var(--kleur-accent);
@@ -687,8 +777,10 @@
 		display: none;
 	}
 
+	/* Het vage deel loopt achter de tafel en de verfpot langs. */
 	.voor .vaag,
 	.na .vaag {
+		z-index: 0;
 		opacity: 0.3;
 	}
 
@@ -731,66 +823,205 @@
 		opacity: calc(2 * var(--blob, 0));
 	}
 
-	.plas {
+	/*
+	 * Het tafeltje met de verfpot en twee kwasten. Het nulpunt ligt midden op het tafelblad,
+	 * recht onder de lineaal; alle maten zijn in --u. Dit is het eindbeeld: alles omgevallen.
+	 */
+	.toneel {
 		position: absolute;
-		bottom: -1px;
-		left: calc(var(--kolom) * 0.5 + var(--boog-bereik));
-		/* De landing ligt op 22% van de strook, op 39 van de 60 eenheden in de tekening. */
-		height: calc(var(--strook) * 0.22 * 60 / 39);
-		width: auto;
-		aspect-ratio: 180 / 60;
-		max-width: none;
-		fill: var(--kleur-middag);
-		translate: -50% 0;
-		transform-origin: 50% 35%;
+		/* Boven het middagvlak, want de verf loopt over de hoek ervan. */
+		z-index: 1;
+		bottom: var(--tafel);
+		left: var(--midden);
+		width: 0;
+		height: 0;
+		stroke: var(--kleur-tekst);
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 
-	.voor .plas {
-		opacity: 0;
-		scale: 0;
+	.toneel svg {
+		max-width: none;
+		overflow: visible;
+	}
+
+	.toneel > * {
+		position: absolute;
+		bottom: 0;
+	}
+
+	.tafel {
+		top: 0;
+		left: calc(-3.35 * var(--u));
+		width: calc(5.375 * var(--u));
+		height: calc(5.75 * var(--u));
+		fill: var(--beige);
+	}
+
+	/* De pot kantelt over de tafelrand, om zijn rechteronderhoek. */
+	.blik {
+		left: calc(-1.75 * var(--u));
+		width: calc(3.5 * var(--u));
+		height: calc(4 * var(--u));
+		rotate: 112deg;
+		transform-origin: 100% 100%;
+	}
+
+	.wit {
+		fill: var(--wit);
+	}
+
+	.etiket {
+		fill: var(--salie);
+	}
+
+	.verfkleur {
+		fill: var(--kleur-middag);
+	}
+
+	.hengsel {
+		fill: none;
+	}
+
+	.kwast {
+		width: calc(0.75 * var(--u));
+		height: calc(3.5 * var(--u));
+		stroke-width: 2;
+	}
+
+	.kwast svg {
+		width: 100%;
+		height: 100%;
+	}
+
+	.steel {
+		fill: var(--terracotta);
+	}
+
+	.bus {
+		fill: var(--wit);
+	}
+
+	.haar {
+		fill: var(--klei);
+	}
+
+	.groen {
+		fill: var(--groen-diep);
+	}
+
+	/* Deze kwast valt om en blijft op tafel liggen. */
+	.blijft {
+		left: calc(-3 * var(--u));
+		rotate: 90deg;
+		transform-origin: 50% 100%;
+	}
+
+	/* Deze rolt over de rand en komt op het middagvlak terecht. */
+	.valt {
+		left: calc(-2.4 * var(--u));
+		translate: calc(11.5 * var(--u)) 0;
+	}
+
+	.valt svg {
+		translate: 0 calc(2.55 * var(--u));
+		rotate: 450deg;
+		transform-origin: 50% 100%;
+	}
+
+	.stroompje {
+		top: 0;
+		left: calc(5.2 * var(--u));
+		width: calc(3.25 * var(--u));
+		height: calc(3.75 * var(--u));
+		fill: var(--kleur-middag);
+		stroke: none;
+		transform-origin: 20% 25%;
+	}
+
+	.voor .blik,
+	.voor .valt svg {
+		rotate: 0deg;
+		translate: none;
+	}
+
+	.voor .blijft {
+		rotate: -5deg;
+	}
+
+	.voor .valt {
+		translate: none;
+	}
+
+	.voor .stroompje {
+		transform: scale(0.3, 0);
 	}
 
 	.spetter {
 		position: absolute;
-		left: calc(var(--kolom) * 0.5 + var(--boog-bereik) + var(--x) * var(--spat) * 1rem);
-		bottom: calc(22% + var(--y) * var(--spat) * 1rem);
-		width: calc(var(--maat) * var(--rek) * var(--spat) * 1rem);
-		height: calc(var(--maat) * var(--spat) * 1rem);
+		left: calc(var(--midden) + (7 + var(--x)) * var(--u));
+		bottom: calc((0.2 + var(--y)) * var(--u));
+		width: calc(var(--maat) * var(--rek) * var(--u));
+		height: calc(var(--maat) * var(--u));
+		background: var(--kleur-middag);
 		border-radius: 45% 55% 60% 40% / 55% 45% 55% 45%;
 		translate: -50% 50%;
 		rotate: var(--hoek);
 	}
 
-	.salie {
-		background: var(--salie);
-	}
-
-	.terracotta {
-		background: var(--terracotta);
-	}
-
-	.klei {
-		background: var(--klei);
-	}
-
-	.bruin {
-		background: var(--bruin);
-	}
-
-	/* Vóór de landing: nog geen verf, en de spetters zitten in het landingspunt. */
+	/* Vóór de landing: nog geen verf, en de spetters zitten nog in de pot. */
 	.voor .spetter {
 		opacity: 0;
 		scale: 0;
-		translate: calc(-50% - var(--x) * var(--spat) * 1rem) calc(50% + var(--y) * var(--spat) * 1rem);
+		translate: calc(-50% - var(--x) * var(--u)) calc(50% + var(--y) * var(--u));
 	}
 
-	.vloeiend .plas,
+	/* Heen: eerst vallen pot en kwasten, dan stroomt de verf. Terug: andersom. */
+	.vloeiend .blik,
+	.vloeiend .kwast,
+	.vloeiend .kwast svg {
+		transition:
+			rotate 0.35s ease-in 0.45s,
+			translate 0.35s ease-in 0.45s;
+	}
+
+	.vloeiend.na .blik {
+		transition: rotate 0.55s cubic-bezier(0.45, 0, 0.4, 1.3);
+	}
+
+	.vloeiend.na .blijft {
+		transition: rotate 0.5s cubic-bezier(0.5, 0, 0.5, 1.25) 0.2s;
+	}
+
+	.vloeiend.na .valt {
+		transition: translate 0.75s linear 0.12s;
+	}
+
+	.vloeiend.na .valt svg {
+		transition:
+			translate 0.75s cubic-bezier(0.6, -0.5, 0.9, 0.6) 0.12s,
+			rotate 0.75s linear 0.12s;
+	}
+
+	.vloeiend .stroompje {
+		transition: transform 0.4s ease-in;
+	}
+
+	.vloeiend.na .stroompje {
+		transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.32s;
+	}
+
 	.vloeiend .spetter {
 		transition:
 			translate 0.45s cubic-bezier(0.15, 0.8, 0.3, 1),
 			scale 0.45s cubic-bezier(0.2, 1.4, 0.4, 1),
 			opacity 0.2s;
 	}
+	.vloeiend.na .spetter {
+		transition-delay: 0.32s;
+	}
+
 
 	.huppel .middag ul li {
 		animation: huppel 0.5s ease-in-out calc(0.9s + var(--nr) * 0.08s);
@@ -807,28 +1038,48 @@
 
 	@media (min-width: 700px) {
 		.dag {
-			--kolom: 5rem;
-			--kolom-gat: var(--gat-items);
-			--strook: 11rem;
-			--boog-bereik: 34%;
-			--spat: 1;
+			--kolom: 6rem;
+			--kolom-gat: 2.5rem;
+			--strook: 13rem;
+			--schaal: 1;
 		}
 
 		/* Tijd links, uitleg rechts: zo staan alle tijden onder elkaar. */
-		.rij {
+		.rij-kop,
+		.slot .rij {
+			flex-direction: row;
+			align-items: baseline;
+			gap: var(--ruimte-3);
+		}
+
+		.met-tijden .rij {
 			display: grid;
 			grid-template-columns: 7rem minmax(0, 1fr);
 			column-gap: var(--gat-kolommen);
 		}
 
-		.tijd {
+		.met-tijden .tijd {
 			margin: 0;
 		}
 
-		.uitleg {
+		.met-tijden .uitleg {
 			grid-column: 2;
 			/* Titel op dezelfde hoogte als de tijd. */
 			padding-top: calc((var(--maat-h2) - var(--maat-h3) * 1.25) / 2);
+		}
+	}
+
+	@media (min-width: 1000px) {
+		.paneel {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+		}
+
+		.plaatje {
+			width: calc(16rem + var(--vlak-binnen));
+			max-width: none;
+			padding: var(--vlak-binnen) var(--vlak-binnen) var(--vlak-binnen) 0;
 		}
 	}
 </style>
