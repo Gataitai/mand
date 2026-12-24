@@ -58,9 +58,12 @@
 	const RAAK = 0.4; // deel van de sprong waarop de reiziger de verfpot raakt
 	const VERFDUUR = 1700;
 	const TAFEL = 2.75; // hoogte van het tafelblad boven het vlak, gelijk aan --tafel
+	const TAFELHOOGTE = 5.35; // van tafelblad tot vloer, gelijk aan de hoogte van .tafel
 	const POT_VALT = -0.25; // zoveel verftijd duurt het omvallen van de pot
 	const TOPSNELHEID = 900; // pixels per seconde
 	const klem = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+	const knip = $props.id();
 
 	onMount(() => {
 		const minder = matchMedia('(prefers-reduced-motion: reduce)');
@@ -78,6 +81,7 @@
 		let vlak = { breed: 0, hoog: 0 };
 		let potrand = 0; // hoogte van de reiziger als hij de pot raakt
 		let sprong = 0; // 0 = ochtend, 1 = middag
+		let tafelvoet = 0; // hieronder is de reiziger de tafel voorbij
 		let beeld = 0;
 		let vorige = 0;
 		let direct = true;
@@ -97,11 +101,13 @@
 			const maat = rem * parseFloat(stijl.getPropertyValue('--schaal'));
 			const tafel = open ? open.bottom - vak.top - TAFEL * maat : 0;
 			potrand = tafel - 4 * maat - 14;
+			const voet = tafel + TAFELHOOGTE * maat;
+			tafelvoet = voet + 18;
 			const maten = {
 				ochtend: stippen('ochtend'),
 				middag: stippen('middag'),
 				einde: stippen('einde'),
-				val: open ? { af: open.top - vak.top + open.height * 0.08, tafel: tafel - 10 } : null,
+				val: open ? { af: open.top - vak.top + open.height * 0.08, tafel: tafel - 10, voet } : null,
 				uitslag: rem * (smal ? 1.4 : 4.5)
 			};
 			meting = maakLijn({ ...maten, x: midden });
@@ -157,6 +163,8 @@
 
 			reiziger.style.transform = `translate(${punt.x}px, ${punt.y}px) scale(${breed}, ${hoog}) rotate(${draai}deg)`;
 			reiziger.style.setProperty('--blob', String(blob));
+			// Vanaf de klap tot hij de tafel voorbij is, gaat hij achter de tafel langs.
+			reiziger.style.zIndex = sprong > RAAK && punt.y < tafelvoet ? '0' : '';
 			// Hoe ver de tekeningen in de vlakken zijn. Op de telefoon staan ze onderaan het vlak,
 			// dus daar beginnen ze later.
 			const deel = (n: number, van: number) => String(klem((n - van) / (0.93 - van), 0, 1));
@@ -347,7 +355,12 @@
 	{#if lijn}
 		<path class="recht" d={lijn.recht} />
 		<path class="streepjes" d={lijn.streepjes} />
-		<path class="penseel" d={lijn.penseel} pathLength="1" />
+		<path
+			class="penseel"
+			d={lijn.penseel}
+			pathLength="1"
+			clip-path={lijn.sprong ? `url(#${knip})` : undefined}
+		/>
 	{/if}
 {/snippet}
 
@@ -451,7 +464,15 @@
 		</ol>
 	{/if}
 
-	<svg class="lijn vaag" aria-hidden="true">{@render tekening()}</svg>
+	<svg class="lijn vaag" aria-hidden="true">
+		{#if lijn?.sprong}
+			<!-- De streek komt onder het tafelblad vandaan; erboven is niets te zien. -->
+			<clipPath id={knip}>
+				<rect x="-500" y={lijn.landing + 14} width="5000" height="99999" />
+			</clipPath>
+		{/if}
+		{@render tekening()}
+	</svg>
 	<svg class="lijn gelopen" aria-hidden="true" bind:this={gelopen}>{@render tekening()}</svg>
 	<div class="reiziger" aria-hidden="true" bind:this={reiziger}><span></span><span></span></div>
 </div>
@@ -461,7 +482,7 @@
 		--kolom: 2rem;
 		--kolom-gat: var(--ruimte-4);
 		--strook: 10rem;
-		--schaal: 0.62; /* maat van tafel, pot en kwasten */
+		--schaal: 0.56; /* maat van tafel, pot en kwasten */
 		--u: calc(var(--schaal) * 1rem);
 		--midden: calc(var(--kolom) * 0.5);
 		--tafel: calc(2.75 * var(--u)); /* tafelblad boven het vlak */
@@ -713,11 +734,11 @@
 	/* Vast stukje kwaststreek, van de tafel tot de eerste stip van de middag. */
 	.reserve {
 		position: absolute;
-		z-index: 1;
-		top: calc(100% - var(--tafel) - 0.5rem);
+		z-index: 0;
+		top: calc(100% - var(--tafel) + 0.25rem);
 		left: var(--midden);
 		width: 7px;
-		height: calc(var(--tafel) + var(--vlak-binnen) + var(--maat-h2) * 0.5 + 0.5rem);
+		height: calc(var(--tafel) + var(--vlak-binnen) + var(--maat-h2) * 0.5 + 0.25rem);
 		border-radius: var(--hoek-knop);
 		background: var(--kleur-accent);
 		translate: -50% 0;
@@ -735,9 +756,10 @@
 		display: none;
 	}
 
+	/* De lijnen lopen achter de tafel en de verfpot langs. */
 	.lijn {
 		position: absolute;
-		z-index: 1;
+		z-index: 0;
 		inset: 0;
 		width: 100%;
 		height: 100%;
@@ -777,10 +799,8 @@
 		display: none;
 	}
 
-	/* Het vage deel loopt achter de tafel en de verfpot langs. */
 	.voor .vaag,
 	.na .vaag {
-		z-index: 0;
 		opacity: 0.3;
 	}
 
@@ -853,15 +873,16 @@
 
 	.tafel {
 		top: 0;
-		left: calc(-3.35 * var(--u));
-		width: calc(5.375 * var(--u));
-		height: calc(5.75 * var(--u));
+		/* Precies gecentreerd op de lijn. */
+		left: calc(-2.5 * var(--u));
+		width: calc(5 * var(--u));
+		height: calc(5.35 * var(--u));
 		fill: var(--beige);
 	}
 
 	/* De pot kantelt over de tafelrand, om zijn rechteronderhoek. */
 	.blik {
-		left: calc(-1.75 * var(--u));
+		left: calc(-1.25 * var(--u));
 		width: calc(3.5 * var(--u));
 		height: calc(4 * var(--u));
 		rotate: 112deg;
@@ -913,14 +934,14 @@
 
 	/* Deze kwast valt om en blijft op tafel liggen. */
 	.blijft {
-		left: calc(-3 * var(--u));
+		left: calc(-2.55 * var(--u));
 		rotate: 90deg;
 		transform-origin: 50% 100%;
 	}
 
 	/* Deze rolt over de rand en komt op het middagvlak terecht. */
 	.valt {
-		left: calc(-2.4 * var(--u));
+		left: calc(-1.95 * var(--u));
 		translate: calc(11.5 * var(--u)) 0;
 	}
 
@@ -932,7 +953,7 @@
 
 	.stroompje {
 		top: 0;
-		left: calc(5.2 * var(--u));
+		left: calc(5.7 * var(--u));
 		width: calc(3.25 * var(--u));
 		height: calc(3.75 * var(--u));
 		fill: var(--kleur-middag);
@@ -960,7 +981,7 @@
 
 	.spetter {
 		position: absolute;
-		left: calc(var(--midden) + (7 + var(--x)) * var(--u));
+		left: calc(var(--midden) + (7.5 + var(--x)) * var(--u));
 		bottom: calc((0.2 + var(--y)) * var(--u));
 		width: calc(var(--maat) * var(--rek) * var(--u));
 		height: calc(var(--maat) * var(--u));

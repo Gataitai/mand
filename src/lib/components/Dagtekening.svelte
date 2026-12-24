@@ -2,6 +2,7 @@
 	/*
 	 * Tekening bij een dagdeel: boeken voor de ochtend, een schildersezel voor de middag.
 	 * Met `dagdeel="bloemen"`: drie verschillende bloemen, want ieder kind is uniek.
+	 * Met `dagdeel="museum"`: een brede museumzaal die de hele bovenkant van een kaart vult.
 	 *
 	 * - `levend`: de losse delen maken na elkaar een sprongetje.
 	 * - CSS-variabele `--p` (0 tot 1) op een blok eromheen: hoe ver de tekening is opgebouwd.
@@ -10,7 +11,12 @@
 	let { dagdeel, levend = false }: { dagdeel: string; levend?: boolean } = $props();
 </script>
 
-<svg viewBox="0 0 260 216" class={{ levend }} aria-hidden="true">
+<svg
+	viewBox={dagdeel === 'museum' ? '0 0 560 224' : '0 0 260 216'}
+	preserveAspectRatio={dagdeel === 'museum' ? 'xMidYMid slice' : undefined}
+	class={{ levend }}
+	aria-hidden="true"
+>
 	{#if dagdeel === 'ochtend'}
 		<path class="lijn" d="M14 202h232" />
 		<!-- Boeken -->
@@ -79,6 +85,62 @@
 			<path class="wit" d="M190 84l11 10 11-16 11 16 11-10c5 22-4 42-22 42s-27-20-22-42z" />
 		</g>
 		<path class="beige" d="M184 170h56c0 20-9 32-28 32s-28-12-28-32z" />
+	{:else if dagdeel === 'museum'}
+		<!-- De vloer loopt door tot voorbij de randen, voor elke breedte van de kaart. -->
+		<path class="beige" d="M-60 190h680v70H-60z" />
+		<!-- Schilderij met heuvels, met een bankje ervoor -->
+		<g class="deel" style:--s="0.05">
+			<path class="lijn" d="M62 38l30-22 30 22" />
+			<path class="beige" d="M36 38h112v84H36z" />
+			<path class="wit" d="M48 50h88v60H48z" />
+			<path class="klei" d="M122 67a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" />
+			<path class="salie" d="M48 96c12-20 32-20 44-4 12-14 32-14 44 2v16H48z" />
+		</g>
+		<path class="lijn" d="M58 176v28M126 176v28" />
+		<path class="salie" d="M44 164h96v12H44z" />
+		<!-- Hart -->
+		<g class="deel" style:--s="0.15">
+			<path class="salie" d="M176 34h66v66h-66z" />
+			<path class="wit" d="M187 45h44v44h-44z" />
+			<path class="klei" d="M209 81c-10-7-14-13-13-19 2-6 10-6 13 0 3-6 11-6 13 0 1 6-3 12-13 19z" />
+		</g>
+		<!-- Kasteel op een sokkel -->
+		<path class="wit" d="M246 158h72v46h-72z" />
+		<path class="beige" d="M238 146h88v12h-88z" />
+		<g class="deel" style:--s="0.25">
+			<path class="beige" d="M254 146v-42h10v9h10v-9h16v9h10v-9h10v42z" />
+			<path class="klei" d="M274 146v-10a8 8 0 0 1 16 0v10z" />
+		</g>
+		<!-- Regenboog -->
+		<g class="deel" style:--s="0.35">
+			<path class="lijn" d="M362 32l34-20 34 20" />
+			<path class="wit" d="M340 32h112v72H340z" />
+			<path class="klei" d="M360 92a36 36 0 0 1 72 0z" />
+			<path class="beige" d="M371 92a25 25 0 0 1 50 0z" />
+			<path class="salie" d="M382 92a14 14 0 0 1 28 0z" />
+		</g>
+		<!-- Vaas op een lage sokkel -->
+		<path class="salie" d="M364 172h64v32h-64z" />
+		<g class="deel" style:--s="0.45">
+			<path
+				class="klei"
+				d="M386 126h20c-2 8 0 10 5 15 9 9 6 25-4 31h-22c-10-6-13-22-4-31 5-5 7-7 5-15z"
+			/>
+			<path class="lijn" d="M380 150h32" />
+		</g>
+		<!-- Portret -->
+		<g class="deel" style:--s="0.55">
+			<path class="beige" d="M480 22h56v72h-56z" />
+			<path class="wit" d="M522 58a14 14 0 1 1-28 0 14 14 0 0 1 28 0z" />
+			<path class="lijn" d="M503 56v1M513 56v1M502 63c4 4 8 4 12 0M494 54c4-14 24-14 28 0" />
+		</g>
+		<!-- Plant -->
+		<g class="deel" style:--s="0.65">
+			<path class="lijn" d="M508 172v-34" />
+			<path class="salie" d="M508 164c-18-1-28-13-27-30 16 2 27 13 27 30z" />
+			<path class="salie" d="M508 154c0-17 9-29 26-32 3 17-8 30-26 32z" />
+		</g>
+		<path class="wit" d="M486 172h44l-6 32h-32z" />
 	{:else}
 		<!-- Schildersezel -->
 		<path class="lijn" d="M130 8v18M94 152L74 208M166 152l20 56M130 152v40" />

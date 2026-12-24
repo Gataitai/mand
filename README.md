@@ -71,7 +71,8 @@ Header en footer nemen het menu automatisch over.
 
 ## Logo
 
-Het logo staat in `src/lib/assets/logo.webp`. Vervang dat bestand om het logo te wijzigen.
+Het logo in het menu staat in `src/lib/assets/logo-tekst.webp` (alleen de letters). Vervang dat bestand om het te wijzigen.
+Het oorspronkelijke logo met kwast, potlood en lijnen is bewaard in `src/lib/assets/logo.webp`. Wil je dat terug, pas dan de import, `width` en `height` aan in `src/lib/components/Header.svelte`, en `--logo-hoogte` in `src/lib/styles/app.css` (was 3.25rem, en 4rem vanaf 700px).
 
 ## Placeholders
 

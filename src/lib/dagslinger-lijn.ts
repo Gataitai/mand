@@ -10,8 +10,8 @@ export type Maten = {
 	ochtend: number[];
 	middag: number[];
 	einde: number[];
-	/** Waar de lineaal stopt en waar het tafelblad ligt; `null` als er geen val is. */
-	val: { af: number; tafel: number } | null;
+	/** Waar de lineaal stopt, en waar tafelblad en tafelpoten zijn; `null` als er geen val is. */
+	val: { af: number; tafel: number; voet: number } | null;
 	/** Hoe ver de penseelstreek uitslingert. */
 	uitslag: number;
 };
@@ -77,8 +77,14 @@ export function maakLijn(m: Maten): Lijn {
 	// De penseelstreek slingert van de tafel en van stip naar stip. Elke golf heeft dezelfde S-vorm, zodat de
 	// streek zonder knikken doorloopt.
 	const streken: Kromme[] = [];
+	// Tussen de tafelpoten eerst recht omlaag.
+	const voet = sprong ? m.val!.voet : 0;
+	if (sprong) {
+		const d = (voet - landing) / 3;
+		streken.push([p(x, landing), p(x, landing + d), p(x, voet - d), p(x, voet)]);
+	}
 	const haltes =
-		sprong || m.middag.length ? [...(sprong ? [landing] : []), ...m.middag, ...m.einde] : [];
+		sprong || m.middag.length ? [...(sprong ? [voet] : []), ...m.middag, ...m.einde] : [];
 	for (let i = 1; i < haltes.length; i++) {
 		const golven = Math.max(1, Math.round((haltes[i] - haltes[i - 1]) / 180));
 		const d = (haltes[i] - haltes[i - 1]) / golven;
@@ -86,7 +92,8 @@ export function maakLijn(m: Maten): Lijn {
 			const y = haltes[i - 1] + d * g;
 			streken.push([
 				p(x, y),
-				p(x + m.uitslag, y + d / 3),
+				// De eerste golf sluit aan op het rechte stuk.
+				p(sprong && streken.length === 1 ? x : x + m.uitslag, y + d / 3),
 				p(x - m.uitslag, y + (d * 2) / 3),
 				p(x, y + d)
 			]);

@@ -2,7 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
-	import logo from '#lib/assets/logo.webp';
+	import logo from '#lib/assets/logo-tekst.webp';
 	import { href, menu } from '#lib/menu.ts';
 
 	let { menuOpen = $bindable(false) }: { menuOpen?: boolean } = $props();
@@ -122,9 +122,9 @@
 
 <header bind:this={header} class={{ js: gehydrateerd, 'menu-open': menuOpen }}>
 	<div class="rij binnen">
-		<!-- LOGO: vervang src/lib/assets/logo.webp om het logo te wijzigen. -->
+		<!-- LOGO: alleen de letters. Het volledige logo met kwast en potlood staat in logo.webp. -->
 		<a class="logo" href={href('/')} aria-label="CBS het Wonderwijs, naar de homepagina">
-			<img src={logo} width="733" height="257" alt="" />
+			<img src={logo} width="733" height="123" alt="" />
 		</a>
 
 		<button
@@ -235,6 +235,8 @@
 		max-width: 100%;
 		height: auto;
 		max-height: var(--logo-hoogte);
+		/* De staart van de j telt mee in de hoogte; zo staan de letters zelf in het midden. */
+		translate: 0 10%;
 	}
 
 	.menu,
@@ -381,17 +383,13 @@
 		.paneel ul {
 			padding: var(--ruimte-2);
 			border-radius: var(--hoek);
-			background: var(--kleur-uitklap);
+			background: var(--kleur-vlak-zacht);
 			box-shadow: var(--schaduw);
-			--kleur-focus: var(--kleur-focus-op-donker);
 		}
 
-		.paneel a:not([aria-current='page']) {
-			color: var(--kleur-uitklap-tekst);
-		}
-
+		/* Dezelfde kleuren als het telefoonmenu. */
 		.paneel a:not([aria-current='page']):hover {
-			background: var(--kleur-uitklap-hover);
+			background: var(--kleur-band);
 		}
 
 		.open .paneel,

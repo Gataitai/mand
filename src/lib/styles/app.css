@@ -35,9 +35,6 @@
 	--kleur-middag: var(--terracotta);
 	--kleur-band: color-mix(in srgb, var(--beige) 35%, var(--wit));
 	--kleur-vlak-donker: var(--inkt);
-	--kleur-uitklap: var(--groen-diep); /* uitklapmenu, los van de witte header */
-	--kleur-uitklap-hover: var(--inkt);
-	--kleur-uitklap-tekst: var(--wit);
 	--kleur-tekst-op-donker: var(--beige);
 	--kleur-kop-op-donker: var(--wit);
 	--kleur-focus-op-donker: var(--terracotta);
@@ -90,7 +87,7 @@
 
 	/* Vaste onderdelen. */
 	--kop-hoogte: 4.5rem;
-	--logo-hoogte: 3.25rem;
+	--logo-hoogte: 2.1rem;
 	--knop-hoogte: 3rem;
 	--rij-hoogte: 3.5rem; /* hoofditems in het telefoonmenu */
 }
@@ -98,7 +95,7 @@
 @media (min-width: 700px) {
 	:root {
 		--kop-hoogte: 5.25rem;
-		--logo-hoogte: 4rem;
+		--logo-hoogte: 2.5rem;
 	}
 }
 

@@ -65,12 +65,14 @@
 
 <section class="over sectie" aria-labelledby="over">
 	<div class="binnen">
-		<h2 id="over">Over onze school</h2>
 		<div class="over-tekst">
-			<p class="inleiding">
-				Welkom bij CBS het Wonderwijs. Wij zijn een christelijke daltonschool waar eigenaarschap,
-				verbinding en verwondering centraal staan.
-			</p>
+			<div>
+				<h2 id="over">Over onze school</h2>
+				<p class="inleiding">
+					Welkom bij CBS het Wonderwijs. Wij zijn een christelijke daltonschool waar eigenaarschap,
+					verbinding en verwondering centraal staan.
+				</p>
+			</div>
 			<div>
 				<p>
 					Vanuit het daltononderwijs leren kinderen zelfstandig werken, samenwerken,
